@@ -1,262 +1,287 @@
 # HYPER-BOT-ARM
 
-# SO-101 Training Setup (Windows 11 + RTX 4060 + MuJoCo)
+## SO-101 Training Setup (Windows 11 + RTX 4060 + MuJoCo)
 
-Ce document décrit la procédure utilisée pour faire fonctionner le projet de simulation et de manipulation du bras **SO-101** sous **MuJoCo** sur mon PC.
-
-## Référence du projet utilisé
-
-Ce travail s’appuie sur le dépôt :
-
-- **ggand0 / pick-101**
-
-Ce dépôt fournit :
-- un modèle MuJoCo du bras SO-101
-- des environnements de manipulation
-- des scripts de test
-- des scripts d’entraînement RL
+Documentation complète de mise en place du projet robotique basé sur le bras **SO-101** en simulation **MuJoCo**, avec environnement GPU NVIDIA pour futur entraînement RL.
 
 ---
 
-## Machine utilisée
+# Référence du projet utilisé
 
-- **OS** : Windows 11
-- **GPU** : NVIDIA RTX 4060 Laptop GPU
-- **Python** : 3.11
-- **Shell** : PowerShell
-- **MuJoCo** : installé localement
+Base utilisée :
 
----
+**ggand0 / pick-101**
 
-## État actuel
+Le dépôt fournit :
 
-À ce stade, le projet :
-- charge correctement dans MuJoCo
-- affiche le bras dans le viewer
-- exécute avec succès le test `test_topdown_pick.py`
-- détecte le GPU avec PyTorch CUDA
-- réussit un pick + lift dans la simulation
+- Modèle MuJoCo du bras SO-101
+- Environnements de manipulation
+- Scripts de test
+- Scripts d'entraînement RL
+- Démonstration pick / lift
 
 ---
 
-## Arborescence utile repérée
+# Configuration matérielle
 
-### Configs
+- OS : Windows 11
+- GPU : NVIDIA RTX 4060 Laptop GPU
+- Python : 3.11
+- Shell : PowerShell
+- MuJoCo : installé localement
 
-Contenu observé :
+---
 
-default.yaml
-pick_place.yaml
-image_based/
-state_based/
-_legacy/
-Environnements
+# Objectif du projet
 
-Commande :
+Créer un pipeline complet :
 
-dir src\envs
+1. Simulation du bras SO-101
+2. Validation des mouvements
+3. Entraînement RL
+4. Transfert futur vers robot réel
+5. Intégration future dans HYPER-BOT
 
-Contenu observé :
+---
 
-lift_cube.py
-lift_cube_cartesian.py
-pick_cube.py
-pick_cube_goal.py
-Entraînement
+# État actuel validé
 
-Commande :
+Fonctionnel :
 
-dir src\training
+- Viewer MuJoCo OK
+- Modèle SO-101 chargé
+- Assets / meshes OK
+- PyTorch CUDA OK
+- Test pick réussi
 
-Contenu observé :
+Résultat :
 
-train_image_rl.py
-eval_checkpoint.py
-workspace.py
-so101_factory.py
-config_loader.py
-Préparation de l’environnement Python
-1. Aller dans le dossier du projet
+Result: SUCCESS
+
+---
+
+# Installation complète
+
+## Aller dans le projet
+
+```powershell
 cd "C:\Users\FuNki\Desktop\RobotArmBuild\SO-101 training\pick-101"
-2. Créer un environnement virtuel
+```
+
+## Créer le venv
+
+```powershell
 py -3.11 -m venv venv
-3. Activer le venv
-.\venv\Scripts\Activate.ps1
+```
 
-Si PowerShell bloque l’activation :
+## Activer
 
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```powershell
 .\venv\Scripts\Activate.ps1
-Mise à jour des outils Python
+```
+
+## Mise à jour pip
+
+```powershell
 python -m pip install -U pip setuptools wheel
-Récupération des dépendances Git
-Initialiser les submodules
+```
+
+---
+
+# Dépendances Git
+
+```powershell
 git submodule update --init --recursive
-Récupérer les fichiers Git LFS
 git lfs pull
-Modifications apportées au projet d’origine
+```
 
-Le dépôt d’origine était orienté ROCm / AMD, alors que la machine utilisée ici est en NVIDIA / CUDA.
+---
 
-1. Suppression de la dépendance ROCm dans pyproject.toml
+# Modifications apportées au dépôt original
 
-Ligne supprimée :
+Le dépôt original était orienté AMD / ROCm.
 
-"pytorch-triton-rocm>=3.2.0",
-2. Suppression des sources uv liées à ROCm
+Adaptation faite pour NVIDIA CUDA :
 
-Sections supprimées :
+## Suppressions dans pyproject.toml
 
-torch = [
-    { index = "pytorch-rocm" },
-]
-torchvision = [
-    { index = "pytorch-rocm" },
-]
-torchaudio = [
-    { index = "pytorch-rocm" },
-]
-pytorch-triton-rocm = [
-    { index = "pytorch-rocm" },
-]
+- pytorch-triton-rocm
+- index pytorch-rocm
 
-[[tool.uv.index]]
-name = "pytorch-rocm"
-url = "https://download.pytorch.org/whl/rocm6.4"
-explicit = true
-3. Ajustement des versions PyTorch dans pyproject.toml
+## Versions conservées
 
-Le projet demandait initialement :
+```toml
+torch>=2.6.0
+torchvision>=0.21.0
+torchaudio>=2.6.0
+```
 
-"torch>=2.8.0",
-"torchvision>=0.23.0",
-"torchaudio>=2.8.0",
+---
 
-Pour conserver une version CUDA fonctionnelle sur cette machine, utiliser :
+# Installation GPU CUDA
 
-"torch>=2.6.0",
-"torchvision>=0.21.0",
-"torchaudio>=2.6.0",
-4. Gestion de robobase
-
-Le projet référence robobase via un submodule local.
-Comme pip ne gère pas [tool.uv.sources] comme uv, il faut éviter que pip cherche robobase sur PyPI si cela provoque une erreur.
-
-Installation de PyTorch CUDA
-
-Le projet a fini par installer une version CPU-only de PyTorch, donc il a fallu forcer une version CUDA compatible NVIDIA.
-
-Désinstaller les versions déjà présentes
+```powershell
 pip uninstall -y torch torchvision torchaudio
-Installer la version CUDA fonctionnelle
 pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
-Vérifier le GPU
-python -c "import torch; print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'no gpu')"
+```
+
+---
+
+# Vérification GPU
+
+```powershell
+python -c "import torch; print(torch.__version__); print(torch.cuda.is_available())"
+```
 
 Résultat attendu :
 
+```text
 2.6.0+cu124
 True
-NVIDIA GeForce RTX 4060 Laptop GPU
-Installation du projet
+```
 
-Une fois les dépendances CUDA installées, installation du projet sans réécrire les dépendances :
+---
 
+# Installation projet
+
+```powershell
 pip install -e . --no-deps
+```
 
-Selon les cas, un simple :
+---
 
-pip install -e .
+# Vérification MuJoCo
 
-peut fonctionner, mais il risque de réinstaller une version CPU-only de PyTorch si les contraintes du pyproject.toml ne sont pas corrigées.
-
-Vérification de MuJoCo
+```powershell
 python -c "import mujoco; print(mujoco.__version__)"
-Commandes utiles de lancement
-Lancer le test avec viewer
+```
+
+---
+
+# Lancement du test pick
+
+```powershell
 $env:PYTHONPATH="."
 python tests/test_topdown_pick.py --viewer
-Lancer le test sans viewer
-python tests/test_topdown_pick.py
-Résultat obtenu
+```
 
-Le test test_topdown_pick.py fonctionne correctement.
+---
 
-Séquence observée :
+# Résultat validé
 
-déplacement au-dessus du cube
-descente vers le cube
-fermeture du gripper
-détection du contact
-grasp
-lift
-maintien
+Séquence réussie :
 
-Résultat final :
+1. Move above cube
+2. Move down
+3. Close gripper
+4. Contact detect
+5. Grasp
+6. Lift
+7. Hold
 
+Résultat :
+
+```text
 Result: SUCCESS
-Problèmes rencontrés et solutions
-1. Erreur pytorch-triton-rocm
+```
 
-Cause :
+---
 
-dépendance prévue pour AMD / ROCm
+# Arborescence utile
 
-Solution :
+## Configs
 
-supprimer la dépendance ROCm du pyproject.toml
-2. Erreur No matching distribution found for robobase
+- configs/default.yaml
+- configs/pick_place.yaml
+- configs/image_based/
+- configs/state_based/
 
-Cause :
+## Environnements
 
-pip ne comprend pas [tool.uv.sources] comme uv
+- src/envs/lift_cube.py
+- src/envs/pick_cube.py
+- src/envs/pick_cube_goal.py
 
-Solution :
+## Training
 
-utiliser le submodule local
-installer le projet proprement
-au besoin installer avec --no-deps
-3. PyTorch installé en version CPU
+- src/training/train_image_rl.py
+- src/training/workspace.py
+- src/training/eval_checkpoint.py
 
-Cause :
+---
 
-le projet a tiré une wheel CPU au lieu d’une build CUDA
+# Routine quotidienne
 
-Solution :
-
-pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
-4. Erreur No module named 'mujoco'
-
-Cause :
-
-lancement du script hors venv
-
-Solution :
-
-réactiver le venv :
-.\venv\Scripts\Activate.ps1
-Routine de démarrage recommandée
-
-À chaque nouvelle session PowerShell :
-
+```powershell
 cd "C:\Users\FuNki\Desktop\RobotArmBuild\SO-101 training\pick-101"
 .\venv\Scripts\Activate.ps1
 $env:PYTHONPATH="."
+```
 
-Puis lancer les scripts voulus.
+---
 
-État actuel du projet
-Validé
-installation fonctionnelle
-viewer MuJoCo OK
-modèle SO-101 OK
-test de pick OK
-GPU PyTorch OK
-Étapes suivantes
-identifier le bon script d’entraînement state-based
-faire un run court de validation
-observer les logs et checkpoints
-ensuite lancer un vrai entraînement
-Commande :
-```powershell
-dir configs
+# Prochaines étapes
+
+## Court terme
+
+- Tester entraînement state_based
+- Vérifier logs TensorBoard
+- Premier run SAC
+
+## Moyen terme
+
+- Reach task custom
+- Grasp task custom
+- Curriculum learning
+
+## Long terme
+
+- Sim2Real
+- Bras réel SO-101
+- Intégration HYPER-BOT
+
+---
+
+# Problèmes déjà résolus
+
+## pytorch-triton-rocm
+
+Cause : dépendance AMD
+
+Résolu : supprimé
+
+## robobase
+
+Cause : submodule local
+
+Résolu : init submodule
+
+## Torch CPU
+
+Cause : mauvaise wheel
+
+Résolu : wheel CUDA forcée
+
+## mujoco missing
+
+Cause : script lancé hors venv
+
+Résolu : activation venv
+
+---
+
+# Notes personnelles
+
+Toujours vérifier :
+
+- prompt avec (venv)
+- torch.cuda.is_available() = True
+- PYTHONPATH="."
+
+Ne pas réinstaller torch au hasard.
+
+---
+
+# Auteur setup
+
+Projet personnalisé HYPER-BOT-ARM basé sur pick-101.
