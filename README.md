@@ -65,7 +65,7 @@ Result: SUCCESS
 ## Aller dans le projet
 
 ```powershell
-cd "C:\Users\FuNki\Desktop\RobotArmBuild\SO-101 training\pick-101"
+cd "C:\Users\Username\Desktop\RobotArmBuild\SO-101 training\pick-101"
 ```
 
 ## Créer le venv
@@ -213,7 +213,7 @@ Result: SUCCESS
 # Routine quotidienne
 
 ```powershell
-cd "C:\Users\FuNki\Desktop\RobotArmBuild\SO-101 training\pick-101"
+cd "C:\Users\Username\Desktop\RobotArmBuild\SO-101 training\pick-101"
 .\venv\Scripts\Activate.ps1
 $env:PYTHONPATH="."
 ```
